@@ -596,7 +596,7 @@ function card(l){
  <div class="c-badges">${sourcePill(l)}${hpill(l.heat)}${l.city?`<span class="cm">${ic('pin',12)}${esc(l.city)}</span>`:''}${l.community?`<span class="cm">${esc(l.community)}</span>`:''}</div></div>
  <div class="c-text">${l.status?`<div class="c-st">${esc(l.status)}</div>`:''}${l.about?`<div class="c-ab">${ic('user',12)}${esc(l.about)}</div>`:''}${jl?`<div class="c-jr">${ic('check',12)} ${jl.t?fmtDT(jl.t)+' · ':''}${esc(jl.text)}</div>`:''}</div>
  <div class="c-info">${tk?`<span class="tk ${ti.c==='late'?'late':''}">${ic('tasks',12)} ${esc(tk.title.slice(0,24))} · ${ti.t}${n>1?' +'+(n-1):''}</span>`:''}${(l.labels||[]).slice(0,3).map(x=>`<span class="lb">${esc(x)}</span>`).join('')}</div>
- <div class="c-ic">${t?`<a class="ib2" href="${t}" title="${esc(l.phone)}" aria-label="חיוג">${ic('phone')}</a>`:''}${w?`<a class="ib2 wa" href="${w}" target="_blank" rel="noopener" title="${esc(l.wa)}" aria-label="וואצאפ">${ic('wa')}</a>`:''}${l.email?`<a class="ib2 ml" href="mailto:${esc(l.email)}" title="${esc(l.email)}" aria-label="מייל">${ic('mail')}</a>`:''}</div></article>`}
+ <div class="c-ic">${t&&l.phone2?`<button type="button" class="ib2" data-call="${l.id}" aria-label="חיוג">${ic('phone')}</button>`:(t?`<a class="ib2" href="${t}" title="${esc(l.phone)}" aria-label="חיוג">${ic('phone')}</a>`:'')}${w?`<a class="ib2 wa" href="${w}" target="_blank" rel="noopener" title="${esc(l.wa)}" aria-label="וואצאפ">${ic('wa')}</a>`:''}${l.email?`<a class="ib2 ml" href="mailto:${esc(l.email)}" title="${esc(l.email)}" aria-label="מייל">${ic('mail')}</a>`:''}</div></article>`}
 /* ---------- render ---------- */
 function render(){syncURL();renderTop();if(page==='leads')renderList();renderPanels();renderBadge();if(page==='tasks')renderTasks();if(page==='stats')renderStats();if(page==='settings')renderSettings();refreshUndo()}
 const chip=(k,v,label,n,on,extra)=>`<button class="chip ${on?'on':''} ${n===0&&!on?'zero':''} ${extra||''}" data-k="${k}" data-v="${esc(v)}">${label}${n!=null?` <b>${n}</b>`:''}</button>`;
@@ -670,6 +670,8 @@ function copyText(v,btn,type){
  const done=()=>{toast('הועתק: '+v);if(btn){btn.classList.add('ok');setTimeout(()=>btn.classList.remove('ok'),900)}};
  const fb=()=>{const ta=document.createElement('textarea');ta.value=v;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done()}catch(x){toast('ההעתקה נכשלה')}ta.remove()};
  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(v).then(done,fb);else fb()}
+/* call button on a card with two numbers: ask which one (capture, so the card does not open) */
+document.addEventListener('click',e=>{const cl=e.target.closest('[data-call]');if(!cl)return;e.preventDefault();e.stopPropagation();const l=byId(cl.dataset.call);if(!l)return;const opts=[[l.phone,'מספר ראשי'],[l.phone2,'מספר נוסף']].filter(x=>x[0]);showDlg('לאיזה מספר להתקשר?',opts.map(([n,lab])=>[lab+': '+n,'',()=>{location.href='tel:+'+intlOf(n)}]).concat([['ביטול','',()=>{}]]))},true);
 document.addEventListener('click',e=>{
  const cpb=e.target.closest('[data-copy]');if(cpb){e.stopPropagation();copyText(cpb.dataset.copy,cpb,cpb.dataset.ctype);return}
  if(e.target.closest('[data-fptoggle]')){fpCollapsed=!fpCollapsed;try{localStorage.setItem('crm-fp-collapsed',fpCollapsed?'1':'0')}catch(x){}renderPanels();return}
