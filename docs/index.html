@@ -522,7 +522,7 @@ function afterHist(msg){save();if(curLead&&draft){const l=byId(draft.id);if(!l){
 function refreshUndo(){$$('[data-undo]').forEach(b=>b.disabled=DB.hp<=0);$$('[data-redo]').forEach(b=>b.disabled=DB.hp>=DB.history.length)}
 const undoBtns=()=>`<span class="ub"><button class="gbtn" data-undo title="חזור פעולה (Ctrl+Z)" aria-label="חזור פעולה">${ic('undo')}</button><button class="gbtn" data-redo title="בצע שוב" aria-label="בצע שוב">${ic('redo')}</button></span>`;
 /* ---------- filters ---------- */
-const F={q:'',source:new Set(),heat:new Set(),stage:new Set(),city:new Set(),via:new Set(),task:new Set(),comm:new Set(),label:new Set(),has:new Set()};
+const F={q:'',source:new Set(),heat:new Set(),stage:new Set(),city:new Set(),via:new Set(),ad:new Set(),task:new Set(),comm:new Set(),label:new Set(),has:new Set()};
 const OPEN=new Set(['source','heat','city']);
 const countVals=fn=>{const m={};DB.leads.forEach(l=>fn(l).forEach(v=>m[v]=(m[v]||0)+1));return Object.keys(m).sort((a,b)=>m[b]-m[a])};
 const GROUPS=[
@@ -531,6 +531,7 @@ const GROUPS=[
  {k:'stage',label:'שלב',vals:()=>S().stages,get:l=>[l.stage]},
  {k:'city',label:'עיר',vals:()=>countVals(l=>[l.city||'לא ידוע']),get:l=>[l.city||'לא ידוע']},
  {k:'via',label:'איך פנו אלינו',vals:()=>[...S().vias,'לא ידוע'],get:l=>l.source==='פנו אלינו'?[l.via||'לא ידוע']:[]},
+ {k:'ad',label:'פרסום',vals:()=>[AD,...AD_SUB.map(adFull)].filter(v=>DB.leads.some(l=>l.ad&&(v===AD||l.ad===v))),get:l=>l.ad?[...new Set([AD,l.ad])]:[]},
  {k:'task',label:'משימות',vals:()=>['יש משימה פתוחה','משימה באיחור','משימה להיום','ללא משימה'],get:l=>{const t=openTasks(l.id);if(!t.length)return['ללא משימה'];const r=['יש משימה פתוחה'];if(t.some(x=>x.date&&dayDiff(x.date)<0))r.push('משימה באיחור');if(t.some(x=>x.date&&dayDiff(x.date)===0))r.push('משימה להיום');return r}},
  {k:'comm',label:'קהילה',vals:()=>countVals(l=>l.community?[l.community]:[]),get:l=>l.community?[l.community]:[]},
  {k:'label',label:'תוויות',vals:()=>[...new Set([...S().labels,...countVals(l=>l.labels||[])])].filter(v=>DB.leads.some(l=>(l.labels||[]).includes(v))),get:l=>l.labels||[]},
@@ -538,7 +539,7 @@ const GROUPS=[
 ];
 const G=k=>GROUPS.find(g=>g.k===k);
 const norm=s=>String(s||'').toLowerCase().replace(/["'״׳\-–\s]/g,'');
-const textOf=l=>norm([l.name,l.alias,l.phone,l.phone2,l.wa,l.email,l.city,l.address,l.community,l.status,l.about,(l.labels||[]).join(' '),l.stage,l.heat,l.source,l.via,(l.history||[]).map(h=>h.text).join(' ')].join(' '))+String(l.phone||'').replace(/\D/g,'')+String(l.wa||'').replace(/\D/g,'');
+const textOf=l=>norm([l.name,l.alias,l.phone,l.phone2,l.wa,l.email,l.city,l.address,l.community,l.status,l.about,(l.labels||[]).join(' '),l.stage,l.heat,l.source,l.ad,l.via,(l.history||[]).map(h=>h.text).join(' ')].join(' '))+String(l.phone||'').replace(/\D/g,'')+String(l.wa||'').replace(/\D/g,'');
 function match(l,skip){
  if(F.q.trim()){const t=l._t||(l._t=textOf(l));if(!F.q.trim().split(/\s+/).every(w=>t.includes(norm(w))))return false}
  for(const g of GROUPS){if(g.k===skip)continue;const s=F[g.k];if(s.size&&!g.get(l).some(v=>s.has(v)))return false}
@@ -585,7 +586,14 @@ window.addEventListener('hashchange',()=>{if(!cur&&Date.now()>ignoreHashUntil){a
 /* ---------- card ---------- */
 const telHref=l=>l.phone?'tel:+'+intlOf(l.phone):'';
 const waHref=l=>{if(!l.wa)return'';const t=S().waTemplate,fn=String(l.name||'').replace(/^(הר"ר|הרה"ג ר'|הרה"ג|הרב|ר')\s+/,'').split(' ')[0];return'https://wa.me/'+intlOf(l.wa)+(t?'?text='+encodeURIComponent(t.replace(/\{שם\}/g,fn)):'')};
-const sourcePill=l=>l.source==='פנו אלינו'?`<span class="sp in">${ic('inn',13)} פנו אלינו${l.via?' · '+esc(l.via):''}</span>`:`<span class="sp out">${ic('out',13)} בעלי יכולת</span>`;
+/* ad campaign: lead.ad = '' | AD | AD+' – שלט' | AD+' – יתד'. Kept apart from via (how they contacted us). */
+const AD='פרסום טבת פ"ז',AD_SUB=['שלט','יתד'],adFull=x=>AD+' – '+x;
+const isTaurus=v=>/ט[אוי]+רו?ס/.test(v);
+const viaTxt=l=>[l.ad,l.via].filter(Boolean).join(' · ');
+const viaBtns=(o,attr,st='')=>{const b=(at,v,on,t)=>`<button type="button" ${at}="${esc(v)}" class="${on?'on':''}"${st}>${esc(t)}</button>`;
+ return `<div class="seg" style="margin-bottom:8px">${b('data-ad',AD,!!o.ad,AD)}</div>${o.ad?`<div class="seg" style="margin-bottom:8px">${AD_SUB.map(x=>b('data-ad',adFull(x),o.ad===adFull(x),x)).join('')}</div>`:''}<div class="seg">${S().vias.filter(v=>!(o.ad&&isTaurus(v))).map(v=>b(attr,v,o.via===v,v)).join('')}</div>`};
+function pickAd(o,v){o.ad=v===AD?(o.ad?'':AD):(o.ad===v?AD:v);if(o.ad&&isTaurus(o.via||''))o.via=''}
+const sourcePill=l=>l.source==='פנו אלינו'?`<span class="sp in">${ic('inn',13)} פנו אלינו${viaTxt(l)?' · '+esc(viaTxt(l)):''}</span>`:`<span class="sp out">${ic('out',13)} בעלי יכולת</span>`;
 const JVIEW={get(){try{return localStorage.getItem('crm-kineret-jview')==='1'}catch(e){return false}},set(v){try{localStorage.setItem('crm-kineret-jview',v?'1':'0')}catch(e){}}};
 function card(l){
  const jl=JVIEW.get()&&(l.history||[]).length?l.history[l.history.length-1]:null;
@@ -770,7 +778,7 @@ function renderLead(){
   <div><label>גיל</label><input data-f="age" value="${esc(l.age)}" inputmode="numeric"></div>
   <div class="full"><label>על האיש – רקע, מקצוע, הערות עליו</label><textarea data-f="about" style="min-height:70px">${esc(l.about)}</textarea></div>
   <div class="full"><label>מקור</label><div class="seg" id="segSrc">${SOURCES.map(s=>`<button data-src2="${s}" class="${s==='בעלי יכולת'?'out ':''}${l.source===s?'on':''}">${s}</button>`).join('')}</div></div>
-  ${l.source==='פנו אלינו'?`<div class="full"><label>איך פנה אלינו?</label><div class="seg" id="segVia">${S().vias.map(v=>`<button data-via="${esc(v)}" class="${l.via===v?'on':''}">${esc(v)}</button>`).join('')}</div></div>`:''}
+  ${l.source==='פנו אלינו'?`<div class="full"><label>איך פנה אלינו?</label><div id="segVia">${viaBtns(l,'data-via')}</div></div>`:''}
  </div>
  <div class="grp" style="margin-top:14px"><label>תוויות</label><div class="seg" id="lbWrap" style="gap:6px">${known.map(x=>`<button data-lb="${esc(x)}" class="${(l.labels||[]).includes(x)?'on':''}" style="flex:none;min-width:0;height:38px">${esc(x)}</button>`).join('')}</div>
   <div class="nb"><input id="lbNew" type="text" placeholder="תווית חדשה…"><button class="btn" id="lbAdd" style="flex:none">הוסף</button></div></div>
@@ -789,7 +797,8 @@ D.addEventListener('click',e=>{const l=draft;if(!l)return;const t=e.target;
  if(t.closest('[data-histall]')){histAll=!histAll;rerender();return}
  const hb=t.closest('[data-heat]');if(hb){l.heat=hb.dataset.heat;if(l.heat==='חתם'&&S().stages.includes('חתם'))l.stage='חתם';rerender();return}
  const sb=t.closest('[data-stage]');if(sb){l.stage=sb.dataset.stage;rerender();return}
- const ss=t.closest('[data-src2]');if(ss){l.source=ss.dataset.src2;if(l.source!=='פנו אלינו')l.via='';rerender();return}
+ const ss=t.closest('[data-src2]');if(ss){l.source=ss.dataset.src2;if(l.source!=='פנו אלינו'){l.via='';if(l.ad)l.ad=''}rerender();return}
+ const sad=t.closest('[data-ad]');if(sad){pickAd(l,sad.dataset.ad);rerender();return}
  const sv=t.closest('[data-via]');if(sv){l.via=l.via===sv.dataset.via?'':sv.dataset.via;rerender();return}
  const lg=t.closest('[data-log]');if(lg){const x=LOGS[+lg.dataset.log];logEntry(l,x.t,x.stage);rerender();toast('נרשם ביומן: '+x.t+' (לחצו שמור)');return}
  if(t.closest('#noteAdd')){const v=$('#noteTxt').value.trim();if(!v)return;logEntry(l,v,null);rerender();return}
@@ -816,12 +825,12 @@ function deleteLead(){const l=draft;if(!l)return;showDlg('למחוק את "'+(l.
 $('#dPdf').onclick=()=>draft&&exportLeadPDF(draft);
 /* ---------- new lead ---------- */
 let NEW=null;
-const newState=()=>({source:'',via:'',name:'',phone:'',phone2:'',wa:'',waSame:false,email:'',city:'',address:'',community:'',age:'',about:'',labels:[],history:[],tasks:[],lastContact:'',heat:defHeat(),stage:'',status:''});
+const newState=()=>({source:'',via:'',ad:'',name:'',phone:'',phone2:'',wa:'',waSame:false,email:'',city:'',address:'',community:'',age:'',about:'',labels:[],history:[],tasks:[],lastContact:'',heat:defHeat(),stage:'',status:''});
 function renderNew(){const n=NEW;const st=$('#nBody').scrollTop;
  const known=[...new Set([...S().labels,...(n.labels||[])])];
  const src=`<section class="dsec"><h4 class="dh">איך הגיע הליד?</h4>
  <div class="seg big"><button class="${n.source==='פנו אלינו'?'on':''}" data-nsrc="פנו אלינו">${ic('inn',20)}פנו אלינו<small>הוא יצר קשר</small></button><button class="out ${n.source==='בעלי יכולת'?'on':''}" data-nsrc="בעלי יכולת">${ic('out',20)}בעלי יכולת<small>שיחה שאנחנו יזמנו</small></button></div>
- ${n.source==='פנו אלינו'?`<div style="margin-top:12px"><label style="display:block;font-size:12.5px;color:var(--mut);font-weight:700;margin-bottom:6px">מאיפה פנה?</label><div class="seg" id="nVia">${S().vias.map(v=>`<button data-nvia="${esc(v)}" class="${n.via===v?'on':''}" style="height:50px">${esc(v)}</button>`).join('')}</div></div>`:''}
+ ${n.source==='פנו אלינו'?`<div style="margin-top:12px"><label style="display:block;font-size:12.5px;color:var(--mut);font-weight:700;margin-bottom:6px">מאיפה פנה?</label><div id="nVia">${viaBtns(n,'data-nvia',' style="height:50px"')}</div></div>`:''}
  </section>`;
  const per=`<section class="dsec per"><h4 class="dh">פרטים אישיים</h4><div class="field">
   <div class="full"><label>שם</label><input data-n="name" value="${esc(n.name)}" placeholder="שם מלא" id="nName" autocomplete="off"></div>
@@ -858,7 +867,8 @@ function renderNew(){const n=NEW;const st=$('#nBody').scrollTop;
 function openNew(){NEW=newState();renderNew();$('#nBody').scrollTop=0;openSheet('shNew','new');$('#nBody').scrollTop=0}
 const NB=$('#nBody');
 NB.addEventListener('click',e=>{const t=e.target;
- const a=t.closest('[data-nsrc]');if(a){NEW.source=a.dataset.nsrc;if(NEW.source!=='פנו אלינו')NEW.via='';renderNew();return}
+ const a=t.closest('[data-nsrc]');if(a){NEW.source=a.dataset.nsrc;if(NEW.source!=='פנו אלינו')NEW.via=NEW.ad='';renderNew();return}
+ const ad=t.closest('[data-ad]');if(ad){pickAd(NEW,ad.dataset.ad);renderNew();return}
  const v=t.closest('[data-nvia]');if(v){NEW.via=v.dataset.nvia;renderNew();return}
  const h=t.closest('[data-nheat]');if(h){NEW.heat=h.dataset.nheat;renderNew();return}
  if(t.closest('#nWaSame')){NEW.waSame=!NEW.waSame;renderNew();return}
@@ -880,9 +890,9 @@ NB.addEventListener('change',e=>{const el=e.target;if(!el.closest||!el.closest('
 function saveNew(more){const n=NEW;if(!n.source){toast('בחרו קודם: פנו אלינו / בעלי יכולת');return}
  if(!n.name.trim()&&!n.phone.trim()&&!n.email.trim()){toast('נא למלא שם, טלפון או מייל');return}
  const nTxt=(n.status||'')+' '+(n.history||[]).map(h=>h.text).join(' ');
- const l={id:uid('L'),name:n.name.trim()||n.phone||n.email,alias:'',source:n.source,via:n.via,phone:n.phone.trim(),phone2:n.phone2.trim(),wa:(n.waSame?n.phone:n.wa).trim(),email:n.email.trim(),city:n.city.trim(),address:n.address.trim(),community:n.community.trim(),age:n.age.trim(),heat:n.heat,stage:n.stage||(n.status.trim()?'שוחחנו':'חדש'),status:n.status.trim(),about:n.about.trim(),labels:[...(n.labels||[])],history:[...(n.history||[])],lastContact:n.lastContact||'',created:new Date().toISOString(),updated:new Date().toISOString()};
+ const l={id:uid('L'),name:n.name.trim()||n.phone||n.email,alias:'',source:n.source,via:n.via,ad:n.ad,phone:n.phone.trim(),phone2:n.phone2.trim(),wa:(n.waSame?n.phone:n.wa).trim(),email:n.email.trim(),city:n.city.trim(),address:n.address.trim(),community:n.community.trim(),age:n.age.trim(),heat:n.heat,stage:n.stage||(n.status.trim()?'שוחחנו':'חדש'),status:n.status.trim(),about:n.about.trim(),labels:[...(n.labels||[])],history:[...(n.history||[])],lastContact:n.lastContact||'',created:new Date().toISOString(),updated:new Date().toISOString()};
  act('הוספת ליד: '+l.name,()=>{DB.leads.push(l);(l.labels||[]).forEach(x=>{if(!S().labels.includes(x))S().labels.push(x)});(n.tasks||[]).forEach(x=>DB.tasks.push({id:uid('T'),leadId:l.id,title:x.title,date:x.date||'',done:false,created:new Date().toISOString()}))});
- if(more){const keep={source:n.source,via:n.via};NEW=Object.assign(newState(),keep);renderNew();setTimeout(()=>{const i=$('#nName');i&&i.focus()},30);render()}
+ if(more){const keep={source:n.source,via:n.via,ad:n.ad};NEW=Object.assign(newState(),keep);renderNew();setTimeout(()=>{const i=$('#nName');i&&i.focus()},30);render()}
  else{NEW=null;closeSheet()}
  askTaskFromText(l.id,nTxt)}
 $('#nSave').onclick=()=>saveNew(false);$('#nSaveMore').onclick=()=>saveNew(true);$('#nCancel').onclick=requestClose;
@@ -981,7 +991,7 @@ $('#p-settings').addEventListener('change',e=>{if(e.target.id==='jviewTg'){JVIEW
 $('#fileImp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.leads))throw 0;showDlg('לשחזר '+o.leads.length+' לידים? הנתונים הנוכחיים יוחלפו – גם בשרת.',[['שחזר','pri',()=>{DB=o;DB.tasks=DB.tasks||[];DB.history=[];DB.hp=0;DB.settings=Object.assign(DEF(),DB.settings||{});migrate();save(true);render();toast('שוחזר בהצלחה')}],['ביטול','',()=>{}]])}catch(x){showDlg('קובץ לא תקין',[['סגור','',()=>{}]])}};r.readAsText(f);e.target.value=''};
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function exportCSV(arr,name){
- const cols=[['שם','name'],['מקור','source'],['איך פנה','via'],['טלפון','phone'],['טלפון נוסף','phone2'],['וואצאפ','wa'],['מייל','email'],['עיר','city'],['כתובת','address'],['קהילה','community'],['גיל','age'],['כמה רציני','heat'],['שלב','stage'],['סטטוס','status'],['על האיש','about'],['תוויות',l=>(l.labels||[]).join(', ')],['משימות פתוחות',l=>openTasks(l.id).map(t=>t.title+(t.date?' ('+t.date+')':'')).join(' | ')],['יומן',l=>(l.history||[]).map(h=>(h.t?fmtDT(h.t)+' ':'')+h.text).join(' | ')]];
+ const cols=[['שם','name'],['מקור','source'],['איך פנה','via'],['פרסום','ad'],['טלפון','phone'],['טלפון נוסף','phone2'],['וואצאפ','wa'],['מייל','email'],['עיר','city'],['כתובת','address'],['קהילה','community'],['גיל','age'],['כמה רציני','heat'],['שלב','stage'],['סטטוס','status'],['על האיש','about'],['תוויות',l=>(l.labels||[]).join(', ')],['משימות פתוחות',l=>openTasks(l.id).map(t=>t.title+(t.date?' ('+t.date+')':'')).join(' | ')],['יומן',l=>(l.history||[]).map(h=>(h.t?fmtDT(h.t)+' ':'')+h.text).join(' | ')]];
  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
  download(name+'-'+today()+'.csv','﻿'+[cols.map(c=>q(c[0])).join(','),...arr.map(l=>cols.map(c=>q(typeof c[1]==='function'?c[1](l):l[c[1]])).join(','))].join('\r\n'),'text/csv;charset=utf-8');toast('יוצאו '+arr.length+' לידים')}
 /* ---------- PDF (print to PDF) ---------- */
@@ -1034,7 +1044,7 @@ const listCSS=`.tk{color:#9a5b00}
 .tb .ltr a.lk:not(.wa):not(.ml){font-size:12.5px;font-weight:800}.tb .ltr a.lk.wa{font-size:10.5px}.tb .ltr .sm{font-size:9.5px}
 .tb tr{page-break-inside:avoid}.tb thead{display:table-header-group}`;
 const listTasks=l=>openTasks(l.id).map(t=>`<div class="sm tk">▸ ${esc(t.title)}${t.date?' ('+dueInfo(t.date).t+')':''}</div>`).join('');
-const listTable=arr=>`<table class="tb"><thead><tr><th style="width:19%">שם</th><th style="width:9%">מקור</th><th style="width:10%">רצינות / שלב</th><th style="width:18%">פרטי קשר</th><th>סטטוס ועל האיש</th></tr></thead><tbody>${arr.map((l,i)=>`<tr><td class="n" style="--c:${heatCol(l.heat)}">${i+1}. ${esc(l.name)}${l.age?` <small>· ${esc(l.age)}</small>`:''}<div class="g sm" style="font-weight:500">${esc([l.city,l.community].filter(Boolean).join(' · '))}</div></td><td>${esc(l.source)}${l.via?`<div class="g sm">${esc(l.via)}</div>`:''}</td><td>${pPill(l.heat)}<div class="sm" style="margin-top:2px">${esc(l.stage)}</div></td><td class="ltr">${telA(l.phone)}${l.wa?`<div class="sm">${waA(l.wa)}</div>`:''}${l.phone2?`<div class="sm">${telA(l.phone2)}</div>`:''}${l.email?`<div class="sm">${mailA(l.email)}</div>`:''}</td><td>${l.status?esc(l.status):''}${l.about?`<div class="g sm">${esc(l.about)}</div>`:''}${listTasks(l)}</td></tr>`).join('')}</tbody></table>`;
+const listTable=arr=>`<table class="tb"><thead><tr><th style="width:19%">שם</th><th style="width:9%">מקור</th><th style="width:10%">רצינות / שלב</th><th style="width:18%">פרטי קשר</th><th>סטטוס ועל האיש</th></tr></thead><tbody>${arr.map((l,i)=>`<tr><td class="n" style="--c:${heatCol(l.heat)}">${i+1}. ${esc(l.name)}${l.age?` <small>· ${esc(l.age)}</small>`:''}<div class="g sm" style="font-weight:500">${esc([l.city,l.community].filter(Boolean).join(' · '))}</div></td><td>${esc(l.source)}${viaTxt(l)?`<div class="g sm">${esc(viaTxt(l))}</div>`:''}</td><td>${pPill(l.heat)}<div class="sm" style="margin-top:2px">${esc(l.stage)}</div></td><td class="ltr">${telA(l.phone)}${l.wa?`<div class="sm">${waA(l.wa)}</div>`:''}${l.phone2?`<div class="sm">${telA(l.phone2)}</div>`:''}${l.email?`<div class="sm">${mailA(l.email)}</div>`:''}</td><td>${l.status?esc(l.status):''}${l.about?`<div class="g sm">${esc(l.about)}</div>`:''}${listTasks(l)}</td></tr>`).join('')}</tbody></table>`;
 /* A4 לאורך (portrait): הטבלה ברוחב הדף, ושורות נכנסות יותר לכל עמוד. */
 function exportListPDF(all,orient){
  const arr=all?sorted(DB.leads.slice()):sorted(DB.leads.filter(l=>match(l)));
@@ -1050,7 +1060,7 @@ function exportLeadPDF(l){
  const row=(k,v,ltr,link)=>v?`<tr><th style="width:26%">${k}</th><td class="${ltr?'ltr':''}">${link?link(v):esc(v)}</td></tr>`:'';
  printHTML(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(l.name)}</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet"><style>${pCSS(false)}h2{font-size:13px;margin:14px 0 4px;color:#0f5b66}.box{background:#f6f8f9;border-radius:10px;padding:8px 12px;font-size:12px}</style></head><body>
  ${pHead('כרטיס ליד',new Date().toLocaleDateString('he-IL',{day:'numeric',month:'long',year:'numeric'}))}
- <h1 style="font-size:24px;margin:14px 0 4px">${esc(l.name)}</h1><div>${pPill(l.heat)} <span class="p lt" style="background:#fff">${esc(l.stage)}</span> <span class="p lt" style="background:#fff">${esc(l.source)}${l.via?' · '+esc(l.via):''}</span></div>
+ <h1 style="font-size:24px;margin:14px 0 4px">${esc(l.name)}</h1><div>${pPill(l.heat)} <span class="p lt" style="background:#fff">${esc(l.stage)}</span> <span class="p lt" style="background:#fff">${esc(l.source)}${viaTxt(l)?' · '+esc(viaTxt(l)):''}</span></div>
  <h2>פרטי קשר</h2><table>${row('טלפון',l.phone,1,telA)}${row('וואצאפ',l.wa,1,waA)}${row('טלפון נוסף',l.phone2,1,telA)}${row('מייל',l.email,1,mailA)}${row('עיר',l.city)}${row('שכונה / כתובת',l.address)}${row('קהילה',l.community)}${row('גיל',l.age)}</table>
  ${l.status?`<h2>סטטוס</h2><div class="box">${esc(l.status)}</div>`:''}${l.about?`<h2>על האיש</h2><div class="box">${esc(l.about)}</div>`:''}
  ${(l.labels||[]).length?`<h2>תוויות</h2><div>${l.labels.map(x=>`<span class="p lt" style="background:#fff;margin:0 0 4px 4px">${esc(x)}</span>`).join('')}</div>`:''}
@@ -1176,7 +1186,7 @@ function startTimers(){if(timersOn)return;timersOn=true;
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()})}
 function startRealtime(){if(!sb||RT)return;try{RT=sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},()=>{clearTimeout(rtT);rtT=setTimeout(syncNow,400)}).subscribe()}catch(e){}}
 /* ---- conflict dialog ---- */
-const FL={name:'שם',phone:'טלפון',phone2:'טלפון נוסף',wa:'וואצאפ',email:'מייל',city:'עיר',address:'כתובת',community:'קהילה',age:'גיל',heat:'כמה רציני',stage:'שלב',source:'מקור',via:'איך פנה',status:'סטטוס',about:'על האיש',labels:'תוויות',history:'יומן',title:'משימה',date:'תאריך',done:'בוצע',leadId:'ליד',heats:'כמה רציני (הגדרות)',stages:'שלבים',vias:'איך פנו אלינו',waTemplate:'הודעת וואצאפ',alias:'שם בטלפון'};
+const FL={name:'שם',phone:'טלפון',phone2:'טלפון נוסף',wa:'וואצאפ',email:'מייל',city:'עיר',address:'כתובת',community:'קהילה',age:'גיל',heat:'כמה רציני',stage:'שלב',source:'מקור',via:'איך פנה',ad:'פרסום',status:'סטטוס',about:'על האיש',labels:'תוויות',history:'יומן',title:'משימה',date:'תאריך',done:'בוצע',leadId:'ליד',heats:'כמה רציני (הגדרות)',stages:'שלבים',vias:'איך פנו אלינו',waTemplate:'הודעת וואצאפ',alias:'שם בטלפון'};
 function fmtVal(v){if(v===undefined||v===null||v==='')return'(ריק)';if(typeof v==='boolean')return v?'כן':'לא';
  if(Array.isArray(v))return v.length?v.map(x=>typeof x==='object'?(x.n||x.text||JSON.stringify(x)):x).join(', '):'(ריק)';
  if(typeof v==='object')return JSON.stringify(v);return String(v).slice(0,300)}
