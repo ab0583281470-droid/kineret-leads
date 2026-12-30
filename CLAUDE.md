@@ -19,7 +19,7 @@ CRM web app for the "מצפה כנרת" project (marketing & management: שפר 
 - The public Supabase publishable key in `src/config.json` is meant to be public (protected by RLS).
 
 ## Data model (lead)
-`id, name, source ('פנו אלינו'|'בעלי יכולת'), via, phone, phone2, wa, email, city, address, community, age, heat, stage, status, about, labels[], history[], created, updated`. Task: `id, leadId, title, date, done`. Settings: heats (name+colour), stages, labels, vias, waTemplate.
+`id, name, source ('פנו אלינו'|'בעלי יכולת'), via, phone, phone2, wa, email, city, address, community, age, heat, stage, status, about, labels[], history[], created, updated`. `ad` (optional) = ad campaign, separate from `via`: `פרסום טבת פ"ז`, or with ` – שלט` / ` – יתד`; while set, the "מאגר טאוארס" via option is hidden. Task: `id, leadId, title, date, done`. Settings: heats (name+colour), stages, labels, vias, waTemplate.
 
 ## Commands
 - `npm ci && npm run build` – build into `docs/`; `npm run serve` – preview `docs/` on http://localhost:5177
