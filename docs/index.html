@@ -101,10 +101,10 @@ svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-l
 .sp.out{background:var(--gold-soft);color:#8a6410}
 .hp{display:inline-flex;align-items:center;font-size:12px;font-weight:700;border-radius:8px;padding:2px 9px;background:var(--hc);color:#fff}
 .hp.lt{background:#fff;color:var(--ink);border:1.5px solid var(--hc);padding:.5px 8px}
-.cm{font-size:12.5px;color:var(--mut);display:inline-flex;align-items:center;gap:3px}
+.mt{margin-top:4px;font-size:13px;line-height:1.4;color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 14px}
+.mt span{position:relative;padding-inline-start:18px;min-width:0;overflow-wrap:anywhere}
+.mt svg{position:absolute;inset-inline-start:0;top:.2em}
 .c-st{font-size:14.5px;overflow-wrap:anywhere;white-space:pre-line}
-.c-ab{margin-top:2px;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
-.c-ab svg{margin-inline-end:4px}
 .c-jr{margin-top:3px;font-size:13px;color:var(--teal-d);overflow-wrap:anywhere}
 .lb{font-size:11.5px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:0 8px;color:var(--mut)}
 .tk{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;background:#fff3e0;color:#9a5b00;max-width:100%}
@@ -440,6 +440,7 @@ tasks:'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2
 chart:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
 gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
 pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+hat:'<path d="M1.5 16.5c4 3.3 17 3.3 21 0"/><path d="M5.5 17.8 7 7.2C7.3 5 9.5 4.6 12 6c2.5-1.4 4.7-1 5 1.2l1.5 10.6"/><path d="M6.3 13.2c3.2 1.5 8.2 1.5 11.4 0"/>',
 user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
 cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
 trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
@@ -595,14 +596,16 @@ const viaBtns=(o,attr,st='')=>{const b=(at,v,on,t)=>`<button type="button" ${at}
 function pickAd(o,v){o.ad=v===AD?(o.ad?'':AD):(o.ad===v?AD:v);if(o.ad&&isTaurus(o.via||''))o.via=''}
 const sourcePill=l=>l.source==='פנו אלינו'?`<span class="sp in">${ic('inn',13)} פנו אלינו${viaTxt(l)?' · '+esc(viaTxt(l)):''}</span>`:`<span class="sp out">${ic('out',13)} בעלי יכולת</span>`;
 const JVIEW={get(){try{return localStorage.getItem('crm-kineret-jview')==='1'}catch(e){return false}},set(v){try{localStorage.setItem('crm-kineret-jview',v?'1':'0')}catch(e){}}};
+/* under the name (card + PDF): city & community on one line, "about" on the next */
+const metaRows=l=>`${l.city||l.community?`<div class="mt">${l.city?`<span>${ic('pin')}${esc(l.city)}</span>`:''}${l.community?`<span>${ic('hat')}${esc(l.community)}</span>`:''}</div>`:''}${l.about?`<div class="mt"><span>${ic('user')}${esc(l.about)}</span></div>`:''}`;
 function card(l){
  const jl=JVIEW.get()&&(l.history||[]).length?l.history[l.history.length-1]:null;
  const tk=nextTask(l.id),ti=tk?dueInfo(tk.date):null,n=openTasks(l.id).length;
  const t=telHref(l),w=waHref(l);
  return`<article class="card" data-id="${l.id}" style="--hc:${heatCol(l.heat)}">
  <div class="c-main"><div class="c-top"><div class="c-name">${esc(l.name||'ללא שם')}${l.age?` <small>· ${esc(l.age)}</small>`:''}</div><span class="stg s-${esc(l.stage).replace(/ /g,'-')}">${esc(l.stage)}</span></div>
- <div class="c-badges">${sourcePill(l)}${hpill(l.heat)}${l.city?`<span class="cm">${ic('pin',12)}${esc(l.city)}</span>`:''}${l.community?`<span class="cm">${esc(l.community)}</span>`:''}</div></div>
- <div class="c-text">${l.status?`<div class="c-st">${esc(l.status)}</div>`:''}${l.about?`<div class="c-ab">${ic('user',12)}${esc(l.about)}</div>`:''}${jl?`<div class="c-jr">${ic('check',12)} ${jl.t?fmtDT(jl.t)+' · ':''}${esc(jl.text)}</div>`:''}</div>
+ <div class="c-badges">${sourcePill(l)}${hpill(l.heat)}</div>${metaRows(l)}</div>
+ <div class="c-text">${l.status?`<div class="c-st">${esc(l.status)}</div>`:''}${jl?`<div class="c-jr">${ic('check',12)} ${jl.t?fmtDT(jl.t)+' · ':''}${esc(jl.text)}</div>`:''}</div>
  <div class="c-info">${tk?`<span class="tk ${ti.c==='late'?'late':''}">${ic('tasks',12)} ${esc(tk.title.slice(0,24))} · ${ti.t}${n>1?' +'+(n-1):''}</span>`:''}${(l.labels||[]).slice(0,3).map(x=>`<span class="lb">${esc(x)}</span>`).join('')}</div>
  <div class="c-ic">${t&&l.phone2?`<button type="button" class="ib2" data-call="${l.id}" aria-label="חיוג">${ic('phone')}</button>`:(t?`<a class="ib2" href="${t}" title="${esc(l.phone)}" aria-label="חיוג">${ic('phone')}</a>`:'')}${w?`<a class="ib2 wa" href="${w}" target="_blank" rel="noopener" title="${esc(l.wa)}" aria-label="וואצאפ">${ic('wa')}</a>`:''}${l.email?`<a class="ib2 ml" href="mailto:${esc(l.email)}" title="${esc(l.email)}" aria-label="מייל">${ic('mail')}</a>`:''}</div></article>`}
 /* ---------- render ---------- */
@@ -1031,6 +1034,9 @@ td.n{border-inline-start:5px solid var(--c);font-weight:800;font-size:12px}
 td.n small{font-weight:500;color:#66767f}
 .ltr{direction:ltr;unicode-bidi:plaintext;text-align:right;white-space:nowrap}.ltr a.lk:not(.wa):not(.ml){font-size:15px;font-weight:800;letter-spacing:.3px}.ltr a.lk.wa{font-size:13px;font-weight:700}
 .g{color:#66767f}.sm{font-size:10px}
+svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mt{margin-top:2px;font-size:10px;line-height:1.35;font-weight:500;color:#66767f;display:flex;flex-wrap:wrap;gap:1px 9px}
+.mt span{position:relative;padding-inline-start:13px;min-width:0;overflow-wrap:anywhere}.mt svg{position:absolute;inset-inline-start:0;top:.17em}
 .ft{margin-top:10px;color:#8a979f;font-size:10px;text-align:center}`;
 const pHead=(title,sub)=>`<div class="band"><img src="${LOGO_S}"><div class="t"><h1>${esc(title)}</h1><small>${esc(sub)}</small></div><img src="${LOGO_K}"></div>`;
 const pPill=n=>{const h=heatObj(n),l=isLight(h.c);return`<span class="p ${l?'lt':''}" style="background:${l?'#fff':h.c};color:${l?'#17252e':'#fff'}">${esc(n)}</span>`};
@@ -1044,7 +1050,7 @@ const listCSS=`.tk{color:#9a5b00}
 .tb .ltr a.lk:not(.wa):not(.ml){font-size:12.5px;font-weight:800}.tb .ltr a.lk.wa{font-size:10.5px}.tb .ltr .sm{font-size:9.5px}
 .tb tr{page-break-inside:avoid}.tb thead{display:table-header-group}`;
 const listTasks=l=>openTasks(l.id).map(t=>`<div class="sm tk">▸ ${esc(t.title)}${t.date?' ('+dueInfo(t.date).t+')':''}</div>`).join('');
-const listTable=arr=>`<table class="tb"><thead><tr><th style="width:19%">שם</th><th style="width:9%">מקור</th><th style="width:10%">רצינות / שלב</th><th style="width:18%">פרטי קשר</th><th>סטטוס ועל האיש</th></tr></thead><tbody>${arr.map((l,i)=>`<tr><td class="n" style="--c:${heatCol(l.heat)}">${i+1}. ${esc(l.name)}${l.age?` <small>· ${esc(l.age)}</small>`:''}<div class="g sm" style="font-weight:500">${esc([l.city,l.community].filter(Boolean).join(' · '))}</div></td><td>${esc(l.source)}${viaTxt(l)?`<div class="g sm">${esc(viaTxt(l))}</div>`:''}</td><td>${pPill(l.heat)}<div class="sm" style="margin-top:2px">${esc(l.stage)}</div></td><td class="ltr">${telA(l.phone)}${l.wa?`<div class="sm">${waA(l.wa)}</div>`:''}${l.phone2?`<div class="sm">${telA(l.phone2)}</div>`:''}${l.email?`<div class="sm">${mailA(l.email)}</div>`:''}</td><td>${l.status?esc(l.status):''}${l.about?`<div class="g sm">${esc(l.about)}</div>`:''}${listTasks(l)}</td></tr>`).join('')}</tbody></table>`;
+const listTable=arr=>`<table class="tb"><thead><tr><th style="width:24%">שם</th><th style="width:9%">מקור</th><th style="width:10%">רצינות / שלב</th><th style="width:18%">פרטי קשר</th><th>סטטוס</th></tr></thead><tbody>${arr.map((l,i)=>`<tr><td class="n" style="--c:${heatCol(l.heat)}">${i+1}. ${esc(l.name)}${l.age?` <small>· ${esc(l.age)}</small>`:''}${metaRows(l)}</td><td>${esc(l.source)}${viaTxt(l)?`<div class="g sm">${esc(viaTxt(l))}</div>`:''}</td><td>${pPill(l.heat)}<div class="sm" style="margin-top:2px">${esc(l.stage)}</div></td><td class="ltr">${telA(l.phone)}${l.wa?`<div class="sm">${waA(l.wa)}</div>`:''}${l.phone2?`<div class="sm">${telA(l.phone2)}</div>`:''}${l.email?`<div class="sm">${mailA(l.email)}</div>`:''}</td><td>${l.status?esc(l.status):''}${listTasks(l)}</td></tr>`).join('')}</tbody></table>`;
 /* A4 לאורך (portrait): הטבלה ברוחב הדף, ושורות נכנסות יותר לכל עמוד. */
 function exportListPDF(all,orient){
  const arr=all?sorted(DB.leads.slice()):sorted(DB.leads.filter(l=>match(l)));
@@ -1060,9 +1066,9 @@ function exportLeadPDF(l){
  const row=(k,v,ltr,link)=>v?`<tr><th style="width:26%">${k}</th><td class="${ltr?'ltr':''}">${link?link(v):esc(v)}</td></tr>`:'';
  printHTML(`<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>${esc(l.name)}</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet"><style>${pCSS(false)}h2{font-size:13px;margin:14px 0 4px;color:#0f5b66}.box{background:#f6f8f9;border-radius:10px;padding:8px 12px;font-size:12px}</style></head><body>
  ${pHead('כרטיס ליד',new Date().toLocaleDateString('he-IL',{day:'numeric',month:'long',year:'numeric'}))}
- <h1 style="font-size:24px;margin:14px 0 4px">${esc(l.name)}</h1><div>${pPill(l.heat)} <span class="p lt" style="background:#fff">${esc(l.stage)}</span> <span class="p lt" style="background:#fff">${esc(l.source)}${viaTxt(l)?' · '+esc(viaTxt(l)):''}</span></div>
+ <h1 style="font-size:24px;margin:14px 0 4px">${esc(l.name)}</h1>${l.about?`<div class="mt" style="font-size:12.5px;margin-bottom:7px"><span style="padding-inline-start:17px">${ic('user')}${esc(l.about)}</span></div>`:''}<div>${pPill(l.heat)} <span class="p lt" style="background:#fff">${esc(l.stage)}</span> <span class="p lt" style="background:#fff">${esc(l.source)}${viaTxt(l)?' · '+esc(viaTxt(l)):''}</span></div>
  <h2>פרטי קשר</h2><table>${row('טלפון',l.phone,1,telA)}${row('וואצאפ',l.wa,1,waA)}${row('טלפון נוסף',l.phone2,1,telA)}${row('מייל',l.email,1,mailA)}${row('עיר',l.city)}${row('שכונה / כתובת',l.address)}${row('קהילה',l.community)}${row('גיל',l.age)}</table>
- ${l.status?`<h2>סטטוס</h2><div class="box">${esc(l.status)}</div>`:''}${l.about?`<h2>על האיש</h2><div class="box">${esc(l.about)}</div>`:''}
+ ${l.status?`<h2>סטטוס</h2><div class="box">${esc(l.status)}</div>`:''}
  ${(l.labels||[]).length?`<h2>תוויות</h2><div>${l.labels.map(x=>`<span class="p lt" style="background:#fff;margin:0 0 4px 4px">${esc(x)}</span>`).join('')}</div>`:''}
  ${tasks.length?`<h2>משימות פתוחות</h2><table>${tasks.map(t=>`<tr><td>▸ ${esc(t.title)}</td><td style="width:25%">${esc(dueInfo(t.date).t)}</td></tr>`).join('')}</table>`:''}
  ${hist.length?`<h2>יומן</h2><table>${hist.slice().reverse().map(h=>`<tr><td style="width:22%" class="g">${h.t?fmtDT(h.t):''}</td><td>${esc(h.text)}</td></tr>`).join('')}</table>`:''}
